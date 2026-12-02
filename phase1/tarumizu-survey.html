@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>たるみず元気プロジェクト 参加確認</title>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f9f9f9; color: #333; }
+        h2 { text-align: center; font-size: 19px; color: #2c3e50; line-height: 1.5; margin-bottom: 20px; }
+        #form-wrapper { background-color: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 25px; text-align: left; }
+        .question-label { display: block; font-weight: bold; margin-bottom: 12px; font-size: 15px; line-height: 1.5; color: #2c3e50; }
+        .required { color: red; font-size: 12px; margin-left: 5px; }
+        .choice-group { display: flex; gap: 12px; }
+        .choice-item { flex: 1; }
+        input[type="radio"] { display: none; }
+        .choice-label { display: block; text-align: center; background-color: #f0f0f0; padding: 14px; border-radius: 8px; border: 2px solid #ccc; cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.2s; }
+        input[type="radio"]:checked + .choice-label { background-color: #eaffea; border-color: #00B900; color: #00B900; }
+
+        .submit-btn { width: 100%; padding: 16px; background-color: #00B900; color: white; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        .submit-btn:disabled { background-color: #cccccc; cursor: not-allowed; color: #666666; }
+
+        .completed-msg { text-align: center; color: #008000; font-size: 18px; font-weight: bold; padding: 30px 20px; background-color: #f0fff0; border-radius: 10px; border: 2px solid #00B900; margin-top: 20px; line-height: 1.6; }
+        .close-btn { width: 100%; padding: 15px; background-color: #666; color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <h2>たるみず元気プロジェクト<br>参加確認アンケート</h2>
+
+    <div id="form-wrapper">
+        <form id="surveyForm">
+            <div class="form-group">
+                <span class="question-label">Q1. 2026年度（今年度）の「たるみず元気プロジェクト」に参加されましたか？<span class="required">※必須</span></span>
+                <div class="choice-group">
+                    <div class="choice-item">
+                        <input type="radio" id="q1Yes" name="current2026" value="はい" required>
+                        <label for="q1Yes" class="choice-label">はい</label>
+                    </div>
+                    <div class="choice-item">
+                        <input type="radio" id="q1No" name="current2026" value="いいえ" required>
+                        <label for="q1No" class="choice-label">いいえ</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <span class="question-label">Q2. 過去（2025年度以前）の「たるみず元気プロジェクト」に参加されたことはありますか？<span class="required">※必須</span></span>
+                <div class="choice-group">
+                    <div class="choice-item">
+                        <input type="radio" id="q2Yes" name="past" value="はい" required>
+                        <label for="q2Yes" class="choice-label">はい</label>
+                    </div>
+                    <div class="choice-item">
+                        <input type="radio" id="q2No" name="past" value="いいえ" required>
+                        <label for="q2No" class="choice-label">いいえ</label>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="submit-btn" disabled>LINE情報を読み込み中...</button>
+        </form>
+    </div>
+
+    <div id="completed-msg-box" style="display: none;">
+        <div class="completed-msg">
+            ✅ 回答を送信しました。<br>ご協力ありがとうございました。
+        </div>
+        <button class="close-btn" onclick="liff.closeWindow()">画面を閉じる</button>
+    </div>
+
+    <script>
+        // フェーズ1専用 GAS URL
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbwhg4QRc5zgqbjIj_3hQ-V8SJ2kogOQdSze7RfLZgp6KIi0jgr7WngrIiSJasXiMc37/exec";
+        const storageKey = "submitted_tarumizu_survey_phase1";
+        let userId = "";
+
+        // 重複送信ブロック
+        if (localStorage.getItem(storageKey) === 'true') {
+            document.getElementById('form-wrapper').innerHTML = `
+                <div class="completed-msg">✅ すでに回答済みです。<br>ご協力ありがとうございました。</div>
+                <button class="close-btn" onclick="liff.closeWindow()">画面を閉じる</button>
+            `;
+        }
+
+        // ★ たるみず参加確認アンケート用 LIFF ID
+        liff.init({ liffId: "2009895376-Lgl9yfYz" }).then(() => {
+            if (!liff.isLoggedIn()) {
+                liff.login({ redirectUri: window.location.href });
+            } else {
+                liff.getProfile().then(p => {
+                    userId = p.userId;
+                    const btn = document.getElementById('submitBtn');
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerText = "送信する";
+                    }
+                }).catch(err => {
+                    alert("LINE情報の取得に失敗しました。画面を開き直してください。");
+                });
+            }
+        });
+
+        document.getElementById('surveyForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!userId) {
+                alert("LINE IDを取得できていません。画面を一度閉じて開き直してください。");
+                return;
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerText = "送信中...";
+
+            const formData = {
+                current2026: document.querySelector('input[name="current2026"]:checked').value,
+                past: document.querySelector('input[name="past"]:checked').value
+            };
+
+            fetch(GAS_URL, {
+                method: "POST",
+                body: JSON.stringify({ userId: userId, type: 'tarumizu_survey', value: formData })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.error) {
+                    alert("送信エラー: " + res.error);
+                    btn.disabled = false;
+                    btn.innerText = "送信する";
+                } else {
+                    localStorage.setItem(storageKey, 'true');
+                    const msgText = `📝 【たるみず元気プロジェクト 参加確認】\n2026年度参加：${formData.current2026}\n過去の参加：${formData.past}`;
+                    if (liff.isInClient()) {
+                        liff.sendMessages([{ 'type': 'text', 'text': msgText }]).then(() => {
+                            document.getElementById('form-wrapper').style.display = 'none';
+                            document.getElementById('completed-msg-box').style.display = 'block';
+                        }).catch(() => {
+                            document.getElementById('form-wrapper').style.display = 'none';
+                            document.getElementById('completed-msg-box').style.display = 'block';
+                        });
+                    } else {
+                        document.getElementById('form-wrapper').style.display = 'none';
+                        document.getElementById('completed-msg-box').style.display = 'block';
+                    }
+                }
+            })
+            .catch(err => {
+                alert("通信エラー: " + err.message);
+                btn.disabled = false;
+                btn.innerText = "送信する";
+            });
+        });
+    </script>
+</body>
+</html>
