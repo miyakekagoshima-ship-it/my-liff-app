@@ -73,9 +73,9 @@
         const periodName = "第1週";
         let userId = "";
 
-        // ★ テスト用：重複送信ブロック処理を無効化中
+        // ★ 本番用：重複送信ブロック処理（Phase 2専用キー）
         const storageKey = `submitted_tea_phase2_${periodName}`;
-        /*
+        
         if (localStorage.getItem(storageKey) === 'true') {
             document.getElementById('form-wrapper').innerHTML = `
                 <div class="completed-msg">✅ 【${periodName}】の記録は<br>すでに送信済みです。</div>
@@ -90,7 +90,6 @@
                 <button class="close-btn" onclick="liff.closeWindow()">画面を閉じる</button>
             `;
         }
-        */
 
         // フェーズ2 第1週用 LIFF ID
         liff.init({ liffId: "2010463622-QOkDufVG" }).then(() => { 
@@ -120,8 +119,8 @@
                     btn.disabled = false;
                     btn.innerText = "送信する";
                 } else {
-                    // ★ テスト用：送信完了の保存を無効化中
-                    // localStorage.setItem(storageKey, 'true');
+                    // ★ 本番用：送信完了ログを保存
+                    localStorage.setItem(storageKey, 'true');
                     
                     let msgText = `📅 【お茶の記録：${periodName}】\n袋の残数：${val}`;
                     if (liff.isInClient()) {
