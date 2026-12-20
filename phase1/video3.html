@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>体操動画の記録（1日2回まで）</title>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; background-color: #f9f9f9; color: #333; }
+        h2 { font-size: 20px; color: #2c3e50; margin-bottom: 15px; }
+        
+        .warning-box { background-color: #fff3f3; border: 2px solid #ffcccc; color: #d93025; padding: 15px; border-radius: 10px; font-size: 14px; text-align: left; margin-bottom: 20px; line-height: 1.5; font-weight: bold; }
+        .warning-box span { font-size: 16px; margin-bottom: 5px; display: block; text-align: center; }
+
+        .step-box { background-color: #fff; padding: 18px 12px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.06); margin-bottom: 18px; }
+        .section-title { font-weight: bold; color: #2c3e50; margin: 0 0 12px 0; font-size: 19px; border-bottom: 2px solid #e0e0e0; padding-bottom: 8px; }
+        .step-label { font-size: 15px; color: #555; font-weight: bold; margin: 12px 0 10px 0; }
+        .sub-note { font-size: 13px; color: #666; margin: 0 0 12px 0; }
+
+        button { width: 92%; padding: 15px; margin: 8px auto; font-size: 18px; cursor: pointer; border-radius: 10px; border: 2px solid #ccc; font-weight: bold; transition: 0.2s; display: block; }
+
+        /* コース選択ボタン */
+        .course-normal-btn { background-color: #eaf4ff; color: #0056b3; border-color: #99caff; }
+        .course-normal-btn.active { background-color: #0056b3; color: #fff; border-color: #003d80; }
+
+        .course-stand-btn { background-color: #fff4e5; color: #c05600; border-color: #ffca80; }
+        .course-stand-btn.active { background-color: #d96b00; color: #fff; border-color: #a35000; }
+
+        /* 難易度選択ボタン */
+        .video-btn { background-color: #f4f7fa; color: #2c3e50; border-color: #cfd8dc; }
+        .video-btn.active { background-color: #2c3e50; color: #fff; border-color: #1a252f; }
+
+        .selected-badge { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-bottom: 10px; }
+        .badge-normal { background-color: #eaf4ff; color: #0056b3; border: 1px solid #99caff; }
+        .badge-stand { background-color: #fff4e5; color: #c05600; border: 1px solid #ffca80; }
+
+        .finish-btn { background-color: #ffeaea; color: #d93025; border-color: #ffcccc; transition: 0.3s; margin-top: 15px; }
+        .finish-btn:disabled { background-color: #e0e0e0; color: #888; cursor: not-allowed; border: 1px solid #ccc; font-weight: normal; }
+        
+        #video-container { margin-top: 20px; display: none; background-color: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        #youtube-player { width: 100%; height: 250px; border: none; border-radius: 8px; }
+        
+        .completed-msg { color: #008000; font-size: 18px; font-weight: bold; padding: 20px; background-color: #eaffea; border-radius: 10px; margin: 10px 0 20px 0; border: 1px solid #00B900; line-height: 1.5; }
+        .close-btn { width: 92%; margin-top: 20px; padding: 15px; background-color: #666; color: #fff; border-radius: 10px; border: none; font-size: 17px; }
+    </style>
+</head>
+<body>
+
+    <h2>🏃‍♂️ 体操動画を見る</h2>
+
+    <div class="warning-box" id="warningBox">
+        <span>⚠️ 動画視聴に関するご注意</span>
+        ・早送りや動画のスキップを行うと、視聴が完了したと判定されません。<br><br>
+        ・動画右下の「全画面（拡大）ボタン」を押して、この画面のままご視聴ください。
+    </div>
+
+    <div id="completed-1-msg" style="display: none;">
+        <div class="completed-msg">✅ 1回目の体操が完了しました！<br>お疲れ様でした。</div>
+    </div>
+
+    <!-- 1回目・2回目 共通の選択エリア -->
+    <div id="selection-area" style="display: none;">
+        <div class="step-box">
+            <p class="section-title" id="round-title">【1回目】の実施</p>
+            <p class="sub-note" id="round-sub">ステップ①：実施するコースを選んでください</p>
+            <button id="course-btn-normal" class="course-normal-btn" onclick="selectCourse('通常')">通常コース</button>
+            <button id="course-btn-stand" class="course-stand-btn" onclick="selectCourse('立って運動')">立って運動コース</button>
+        </div>
+
+        <div id="level-section" class="step-box" style="display: none;">
+            <span id="selected-course-badge" class="selected-badge"></span>
+            <p class="step-label">ステップ②：難易度を選んでください</p>
+            <button id="level-btn-1" class="video-btn" onclick="showVideo('初級', 'level-btn-1')">初級（再生）</button>
+            <button id="level-btn-2" class="video-btn" onclick="showVideo('中級', 'level-btn-2')">中級（再生）</button>
+            <button id="level-btn-3" class="video-btn" onclick="showVideo('上級', 'level-btn-3')">上級（再生）</button>
+        </div>
+    </div>
+
+    <div id="completed-2-msg" style="display: none;">
+        <div class="completed-msg">✅ 本日の体操は2回とも完了しています<br>素晴らしいですね！お疲れ様でした！</div>
+        <button class="close-btn" onclick="liff.closeWindow()">閉じる</button>
+    </div>
+
+    <div id="video-container">
+        <h3 id="video-title" style="color: #0056b3; margin-top: 0; font-size: 17px;"></h3>
+        <div id="youtube-player"></div>
+        <button id="finish-btn" class="finish-btn" onclick="finishVideo()" disabled>動画を最後まで見ると押せます</button>
+    </div>
+
+    <script>
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbwhg4QRc5zgqbjIj_3hQ-V8SJ2kogOQdSze7RfLZgp6KIi0jgr7WngrIiSJasXiMc37/exec";
+
+        // ============================================================
+        // ★ LIFF ID 切り替え（テスト完了後に本番用へ切り替えてください）
+        // ============================================================
+        const LIFF_ID = '2009895376-mLrTnRCA'; // テスト用（新LIFF：体操動画 1日2回+立位）
+        // const LIFF_ID = '2009895376-YdjBVL2k'; // 本番用（既存リッチメニュー紐付けLIFF）
+
+        // コース別・難易度別のYouTube動画ID
+        const VIDEO_MAP = {
+            '通常': {
+                '初級': 'AYg3Z_gKPrY',
+                '中級': 'Arjj4Ir49qw',
+                '上級': 'J89hlK8WfbE'
+            },
+            '立って運動': {
+                '初級': 'Fc3DA9NLzbg',
+                '中級': 'lvQtDN3HZmY',
+                '上級': 'FTY5HbTbnFc'
+            }
+        };
+
+        let userId = "";
+        let currentCount = 1;
+        let currentCourse = "";
+        let currentLevel = "";
+        let player;
+        let timeTracker;
+        let maxTime = 0;
+
+        function getTodayString() {
+            const now = new Date();
+            return now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();
+        }
+
+        function resetSelection() {
+            currentCourse = "";
+            currentLevel = "";
+            document.getElementById('course-btn-normal').classList.remove('active');
+            document.getElementById('course-btn-stand').classList.remove('active');
+            document.querySelectorAll('.video-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('level-section').style.display = 'none';
+            document.getElementById('video-container').style.display = 'none';
+            if (timeTracker) clearInterval(timeTracker);
+            if (player && typeof player.stopVideo === 'function') {
+                player.stopVideo();
+            }
+        }
+
+        function checkDailyLimit() {
+            let recordDate = localStorage.getItem('video2_date');
+            let playCount = localStorage.getItem('video2_count');
+
+            if (recordDate !== getTodayString()) {
+                localStorage.setItem('video2_date', getTodayString());
+                localStorage.setItem('video2_count', '0');
+                playCount = 0;
+            } else {
+                playCount = parseInt(playCount, 10) || 0;
+            }
+
+            resetSelection();
+
+            document.getElementById('selection-area').style.display = 'none';
+            document.getElementById('completed-1-msg').style.display = 'none';
+            document.getElementById('completed-2-msg').style.display = 'none';
+
+            if (playCount === 0) {
+                currentCount = 1;
+                document.getElementById('warningBox').style.display = 'block';
+                document.getElementById('round-title').innerText = "【1回目】の実施";
+                document.getElementById('round-sub').innerText = "ステップ①：実施するコースを選んでください";
+                document.getElementById('selection-area').style.display = 'block';
+            } else if (playCount === 1) {
+                currentCount = 2;
+                document.getElementById('warningBox').style.display = 'block';
+                document.getElementById('completed-1-msg').style.display = 'block';
+                document.getElementById('round-title').innerText = "【2回目】の実施";
+                document.getElementById('round-sub').innerText = "※2回目を実施する場合はコースを選んでください";
+                document.getElementById('selection-area').style.display = 'block';
+            } else if (playCount >= 2) {
+                document.getElementById('warningBox').style.display = 'none';
+                document.getElementById('completed-2-msg').style.display = 'block';
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", checkDailyLimit);
+
+        let tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        let firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+        liff.init({ liffId: LIFF_ID })
+            .then(() => {
+                checkDailyLimit();
+                if (!liff.isLoggedIn()) {
+                    liff.login();
+                } else {
+                    liff.getProfile().then(profile => {
+                        userId = profile.userId;
+                    });
+                }
+            });
+
+        // ステップ①：コース選択
+        function selectCourse(course) {
+            currentCourse = course;
+            currentLevel = "";
+
+            document.getElementById('course-btn-normal').classList.toggle('active', course === '通常');
+            document.getElementById('course-btn-stand').classList.toggle('active', course === '立って運動');
+
+            // 難易度選択と動画再生をリセット
+            document.querySelectorAll('.video-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('video-container').style.display = 'none';
+            if (timeTracker) clearInterval(timeTracker);
+            if (player && typeof player.stopVideo === 'function') {
+                player.stopVideo();
+            }
+
+            const badge = document.getElementById('selected-course-badge');
+            badge.innerText = `選択中：${course}コース`;
+            badge.className = 'selected-badge ' + (course === '通常' ? 'badge-normal' : 'badge-stand');
+
+            document.getElementById('level-section').style.display = 'block';
+            document.getElementById('level-section').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // ステップ②：難易度選択・動画表示
+        function showVideo(level, btnId) {
+            if (!currentCourse) {
+                alert("先にコースを選んでください。");
+                return;
+            }
+
+            currentLevel = level;
+            const videoId = VIDEO_MAP[currentCourse][level];
+
+            document.getElementById('video-title').innerText = `【${currentCount}回目】 ${currentCourse}コース（${level}）`;
+
+            document.querySelectorAll('.video-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(btnId).classList.add('active');
+
+            const finishBtn = document.getElementById('finish-btn');
+            finishBtn.disabled = true;
+            finishBtn.innerText = "動画を最後まで見ると押せます";
+            document.getElementById('video-container').style.display = 'block';
+
+            maxTime = 0;
+            if (timeTracker) clearInterval(timeTracker);
+
+            if (player) {
+                player.loadVideoById(videoId);
+            } else {
+                player = new YT.Player('youtube-player', {
+                    height: '250',
+                    width: '100%',
+                    videoId: videoId,
+                    playerVars: {
+                        'playsinline': 1,
+                        'rel': 0,
+                        'disablekb': 1
+                    },
+                    events: { 'onStateChange': onPlayerStateChange }
+                });
+            }
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data === YT.PlayerState.PLAYING) {
+                timeTracker = setInterval(function() {
+                    let currentTime = player.getCurrentTime();
+                    if (currentTime > maxTime + 2) {
+                        player.seekTo(maxTime);
+                    } else {
+                        if (currentTime > maxTime) maxTime = currentTime;
+                    }
+                }, 1000);
+            } else {
+                clearInterval(timeTracker);
+            }
+
+            if (event.data === YT.PlayerState.ENDED) {
+                let duration = player.getDuration();
+                if (maxTime >= duration * 0.95) {
+                    const finishBtn = document.getElementById('finish-btn');
+                    finishBtn.disabled = false;
+                    finishBtn.innerText = "体操おわった！（記録する）";
+                } else {
+                    player.seekTo(maxTime);
+                    player.playVideo();
+                    alert("動画は飛ばさずに最後までご視聴ください🙇‍♂️");
+                }
+            }
+        }
+
+        function sendData() {
+            if (!userId) {
+                alert("LINE情報を取得できていません。画面を一度閉じて開き直してください。");
+                return;
+            }
+
+            const finishBtn = document.getElementById('finish-btn');
+            finishBtn.disabled = true;
+            finishBtn.innerText = "記録中...";
+
+            if (player && typeof player.stopVideo === 'function') {
+                player.stopVideo();
+            }
+
+            const countLabel = `${currentCount}回目`;
+            const sendValue = `${currentCourse}・${currentLevel}（${countLabel}）`;
+            const data = {
+                userId: userId,
+                type: 'video',
+                value: sendValue,
+                course: currentCourse,
+                level: currentLevel,
+                count: countLabel
+            };
+
+            fetch(GAS_URL, {
+                method: "POST",
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(res => {
+                if (res.error) {
+                    alert("エラー: " + res.error);
+                    finishBtn.disabled = false;
+                    finishBtn.innerText = "体操おわった！（記録する）";
+                } else {
+                    let currentPlays = parseInt(localStorage.getItem('video2_count') || '0', 10);
+                    localStorage.setItem('video2_count', currentPlays + 1);
+
+                    checkDailyLimit();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                    let msgText = `🏃‍♂️ 【体操の記録】\n本日（${getTodayString()}）：体操を実施しました！\n（コース：${sendValue}）`;
+                    if (liff.isInClient()) {
+                        liff.sendMessages([{ 'type': 'text', 'text': msgText }]).catch(err => console.log(err));
+                    }
+                }
+            })
+            .catch(err => {
+                alert("通信エラー: " + err.message);
+                finishBtn.disabled = false;
+                finishBtn.innerText = "体操おわった！（記録する）";
+            });
+        }
+
+        function finishVideo() {
+            sendData();
+        }
+    </script>
+</body>
+</html>
