@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2/21(日) 事後測定会 希望時間</title>
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 18px; background-color: #f4f8fb; color: #333; }
+        .header { text-align: center; margin-bottom: 18px; }
+        .date-badge { display: inline-block; background-color: #007BFF; color: #fff; font-size: 15px; font-weight: bold; padding: 6px 16px; border-radius: 20px; margin-bottom: 10px; }
+        h2 { margin: 0; font-size: 20px; color: #1f2d3d; line-height: 1.4; }
+
+        .recommend-box { background-color: #fff8e6; border: 2px solid #f59e0b; color: #92400e; padding: 14px; border-radius: 10px; font-size: 14px; line-height: 1.6; margin-bottom: 20px; font-weight: bold; }
+        .recommend-box .title { display: block; font-size: 15px; color: #b45309; margin-bottom: 4px; }
+
+        #form-wrapper { background-color: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .form-group { margin-bottom: 24px; }
+        .form-label { display: block; font-weight: bold; font-size: 16px; color: #2c3e50; margin-bottom: 8px; }
+        .required { color: #dc2626; font-size: 12px; margin-left: 6px; font-weight: bold; }
+        .sub-note { display: block; font-size: 13px; color: #555; margin-bottom: 12px; line-height: 1.5; }
+
+        input[type="text"] { width: 100%; padding: 14px; font-size: 17px; border: 2px solid #cbd5e1; border-radius: 10px; box-sizing: border-box; background-color: #fff; }
+        input[type="text"]:focus { outline: none; border-color: #007BFF; }
+
+        .choice-list { display: flex; flex-direction: column; gap: 12px; }
+        .choice-item input[type="checkbox"] { display: none; }
+        .choice-label { display: flex; align-items: center; justify-content: space-between; padding: 16px; background-color: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; cursor: pointer; transition: 0.2s; }
+        .choice-left { display: flex; align-items: center; gap: 12px; }
+        .check-box-icon { width: 24px; height: 24px; border-radius: 6px; border: 2px solid #94a3b8; background-color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; color: transparent; flex-shrink: 0; }
+        .choice-text { font-size: 18px; font-weight: bold; color: #334155; }
+        .rec-badge { background-color: #f59e0b; color: #fff; font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 12px; }
+
+        .choice-item input[type="checkbox"]:checked + .choice-label { background-color: #e6f4ea; border-color: #16a34a; }
+        .choice-item input[type="checkbox"]:checked + .choice-label .check-box-icon { background-color: #16a34a; border-color: #16a34a; color: #fff; }
+        .choice-item input[type="checkbox"]:checked + .choice-label .choice-text { color: #15803d; }
+
+        .error-text { color: #dc2626; font-size: 14px; font-weight: bold; margin-top: 8px; display: none; }
+
+        .submit-btn { width: 100%; padding: 17px; background-color: #16a34a; color: #fff; border: none; border-radius: 12px; font-size: 19px; font-weight: bold; cursor: pointer; margin-top: 8px; transition: 0.2s; }
+        .submit-btn:disabled { background-color: #cccccc; cursor: not-allowed; color: #666; }
+
+        .completed-msg { text-align: center; color: #15803d; font-size: 18px; font-weight: bold; padding: 30px 20px; background-color: #f0fdf4; border-radius: 12px; border: 2px solid #16a34a; margin-top: 15px; line-height: 1.6; }
+        .correction-note { margin-top: 15px; font-size: 14px; color: #444; line-height: 1.6; text-align: left; background: #fff; padding: 15px; border-radius: 10px; border: 1px solid #ccc; }
+        .close-btn { width: 100%; padding: 16px; background-color: #666; color: #fff; border: none; border-radius: 12px; font-size: 17px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <span class="date-badge">2月21日（日）開催</span>
+        <h2>事後測定会<br>参加希望時間アンケート</h2>
+    </div>
+
+    <div class="recommend-box">
+        <span class="title">📢 午後参加のおすすめ</span>
+        午前中は大変込み合うことが予想されます。<br>
+        ご都合のつく方は、なるべく<strong>「午後参加」</strong>をお選びいただけますと幸いです。<br>
+        ※午前・午後のどちらも参加可能な方は、両方をご選択ください。
+    </div>
+
+    <div id="form-wrapper">
+        <form id="lastCheckForm">
+            <div class="form-group">
+                <label class="form-label" for="nameInput">お名前（フルネーム）<span class="required">※必須</span></label>
+                <input type="text" id="nameInput" placeholder="例：鹿児島 太郎" required>
+            </div>
+
+            <div class="form-group">
+                <span class="form-label">参加希望の時間帯<span class="required">※必須・複数選択可</span></span>
+                <span class="sub-note">当てはまるものをすべてタップしてください。</span>
+
+                <div class="choice-list">
+                    <div class="choice-item">
+                        <input type="checkbox" id="timeAm" name="timeSlot" value="午前">
+                        <label for="timeAm" class="choice-label">
+                            <div class="choice-left">
+                                <span class="check-box-icon">✓</span>
+                                <span class="choice-text">午前参加</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="choice-item">
+                        <input type="checkbox" id="timePm" name="timeSlot" value="午後">
+                        <label for="timePm" class="choice-label">
+                            <div class="choice-left">
+                                <span class="check-box-icon">✓</span>
+                                <span class="choice-text">午後参加</span>
+                            </div>
+                            <span class="rec-badge">おすすめ</span>
+                        </label>
+                    </div>
+                </div>
+                <div id="timeError" class="error-text">⚠️ 希望時間帯を1つ以上選択してください。</div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="submit-btn" disabled>LINE情報を読み込み中...</button>
+        </form>
+    </div>
+
+    <div id="completed-msg-box" style="display: none;">
+        <div class="completed-msg">
+            ✅ 回答を送信しました。<br>
+            ご協力ありがとうございました。
+        </div>
+        <div class="correction-note">
+            ⚠️ <strong>希望時間を変更したい場合</strong><br>
+            システム上、再入力はできません。変更がある場合は、お手数ですが直接このLINEのトーク画面にメッセージをお送りください。
+        </div>
+        <button class="close-btn" onclick="liff.closeWindow()">画面を閉じる</button>
+    </div>
+
+    <script>
+        // ★ 手順2で発行した新規スプレッドシートのGAS URLを貼り付けてください
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbwsrXoO1i6RsC0m9IBVD71CnWE-l-nBr_LXyzTcnNv_zNpl9O_JOn1NWv02zGdrQKQU/exec";
+        const LIFF_ID = "2009895376-0UzaCovL";
+        const storageKey = "submitted_last_check_phase1_0221";
+        let userId = "";
+
+        // 重複送信ブロック
+        if (localStorage.getItem(storageKey) === "true") {
+            document.getElementById("form-wrapper").innerHTML = `
+                <div class="completed-msg">
+                    ✅ 2/21（日）事後測定会の希望時間は<br>すでに回答済みです。<br>ご協力ありがとうございました。
+                </div>
+                <div class="correction-note">
+                    ⚠️ <strong>希望時間を変更したい場合</strong><br>
+                    システム上、再入力はできません。変更がある場合は、お手数ですが直接このLINEのトーク画面にメッセージをお送りください。
+                </div>
+                <button class="close-btn" onclick="liff.closeWindow()">画面を閉じる</button>
+            `;
+        }
+
+        // チェック時にエラー表示を消す
+        document.querySelectorAll('input[name="timeSlot"]').forEach(cb => {
+            cb.addEventListener("change", () => {
+                document.getElementById("timeError").style.display = "none";
+            });
+        });
+
+        liff.init({ liffId: LIFF_ID }).then(() => {
+            if (!liff.isLoggedIn()) {
+                liff.login({ redirectUri: window.location.href });
+            } else {
+                liff.getProfile().then(p => {
+                    userId = p.userId;
+                    const btn = document.getElementById("submitBtn");
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.innerText = "送信する";
+                    }
+                }).catch(() => {
+                    alert("LINE情報の取得に失敗しました。画面を開き直してください。");
+                });
+            }
+        });
+
+        const form = document.getElementById("lastCheckForm");
+        if (form) {
+            form.addEventListener("submit", function(e) {
+                e.preventDefault();
+
+                if (!userId) {
+                    alert("LINE IDを取得できていません。画面を一度閉じて開き直してください。");
+                    return;
+                }
+
+                const nameVal = document.getElementById("nameInput").value.trim();
+                const checkedBoxes = Array.from(document.querySelectorAll('input[name="timeSlot"]:checked'));
+
+                if (!nameVal) {
+                    alert("お名前を入力してください。");
+                    return;
+                }
+
+                if (checkedBoxes.length === 0) {
+                    document.getElementById("timeError").style.display = "block";
+                    return;
+                }
+
+                const selectedTimes = checkedBoxes.map(cb => cb.value);
+                const btn = document.getElementById("submitBtn");
+                btn.disabled = true;
+                btn.innerText = "送信中...";
+
+                fetch(GAS_URL, {
+                    method: "POST",
+                    body: JSON.stringify({
+                        userId: userId,
+                        type: "last_check",
+                        value: {
+                            name: nameVal,
+                            times: selectedTimes
+                        }
+                    })
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.error) {
+                        alert("送信エラー: " + res.error);
+                        btn.disabled = false;
+                        btn.innerText = "送信する";
+                    } else {
+                        localStorage.setItem(storageKey, "true");
+                        const msgText = `📅 【2/21(日) 事後測定会 希望時間】\nお名前：${nameVal}\n希望時間：${selectedTimes.join("・")}`;
+
+                        const showDone = () => {
+                            document.getElementById("form-wrapper").style.display = "none";
+                            document.getElementById("completed-msg-box").style.display = "block";
+                        };
+
+                        if (liff.isInClient()) {
+                            liff.sendMessages([{ type: "text", text: msgText }])
+                                .then(showDone)
+                                .catch(showDone);
+                        } else {
+                            showDone();
+                        }
+                    }
+                })
+                .catch(err => {
+                    alert("通信エラー: " + err.message);
+                    btn.disabled = false;
+                    btn.innerText = "送信する";
+                });
+            });
+        }
+    </script>
+</body>
+</html>
