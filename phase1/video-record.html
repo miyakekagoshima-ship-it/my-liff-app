@@ -28,6 +28,8 @@
         /* 難易度選択ボタン */
         .level-btn { background-color: #f4f7fa; color: #2c3e50; border-color: #cfd8dc; }
         .level-btn.active { background-color: #2c3e50; color: #fff; border-color: #1a252f; }
+        /* ★ メンテナンス中ボタン用のスタイル */
+        .level-btn:disabled { background-color: #e0e0e0; color: #888; border-color: #ccc; cursor: not-allowed; font-weight: normal; }
 
         .selected-badge { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-bottom: 8px; }
         .badge-normal { background-color: #eaf4ff; color: #0056b3; border: 1px solid #99caff; }
@@ -48,6 +50,8 @@
         .group-normal { background-color: #eaf4ff; color: #0056b3; }
         .group-stand { background-color: #fff4e5; color: #c05600; }
         .yt-link-btn { width: 100%; padding: 11px 14px; margin: 6px 0; font-size: 15px; text-align: left; background-color: #fafafa; color: #1a0dab; border: 1px solid #d9d9d9; border-radius: 8px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; }
+        /* ★ メンテナンス中リンクボタン用のスタイル */
+        .yt-link-btn:disabled { background-color: #e0e0e0; color: #888; border-color: #ccc; cursor: not-allowed; font-weight: normal; }
         .yt-arrow { color: #888; font-size: 13px; }
     </style>
 </head>
@@ -111,8 +115,8 @@
         <button type="button" class="yt-link-btn" onclick="openYoutube('https://www.youtube.com/watch?v=lvQtDN3HZmY')">
             <span>▶ 立って運動コース・中級</span><span class="yt-arrow">開く ↗</span>
         </button>
-        <button type="button" class="yt-link-btn" onclick="openYoutube('https://www.youtube.com/watch?v=FTY5HbTbnFc')">
-            <span>▶ 立って運動コース・上級</span><span class="yt-arrow">開く ↗</span>
+        <button type="button" id="yt-stand-advanced" class="yt-link-btn" onclick="openStandAdvancedYoutube()" disabled>
+            <span>立って運動コース・上級</span><span class="yt-arrow">メンテナンス中</span>
         </button>
     </div>
 
@@ -120,8 +124,12 @@
         // フェーズ1共通 GAS URL（そのまま「動画ログ」シートへ記録されます）
         const GAS_URL = "https://script.google.com/macros/s/AKfycbwhg4QRc5zgqbjIj_3hQ-V8SJ2kogOQdSze7RfLZgp6KIi0jgr7WngrIiSJasXiMc37/exec";
 
-        // ★ 手順1で作成した入力専用フォームのLIFF IDを貼り付けてください
+        // 入力専用フォーム用 LIFF ID
         const LIFF_ID = "2009895376-i2dyWxiy";
+
+        // ★ 立って運動コース（上級）メンテナンス中フラグ（復旧時は false に変更し、下のURLを差し替え）
+        const STAND_ADVANCED_MAINTENANCE = true;
+        const STAND_ADVANCED_YOUTUBE_URL = "https://www.youtube.com/watch?v=FTY5HbTbnFc";
 
         let userId = "";
         let currentCount = 1;
@@ -133,12 +141,28 @@
             return now.getFullYear() + "-" + (now.getMonth() + 1) + "-" + now.getDate();
         }
 
+        // ★ 外部YouTubeリンク一覧のメンテナンス表示を反映
+        function updateYoutubeLinkMaintenance() {
+            const btn = document.getElementById('yt-stand-advanced');
+            if (!btn) return;
+            if (STAND_ADVANCED_MAINTENANCE) {
+                btn.disabled = true;
+                btn.innerHTML = '<span>立って運動コース・上級</span><span class="yt-arrow">メンテナンス中</span>';
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = '<span>▶ 立って運動コース・上級</span><span class="yt-arrow">開く ↗</span>';
+            }
+        }
+
         function resetSelection() {
             currentCourse = "";
             currentLevel = "";
             document.getElementById('course-btn-normal').classList.remove('active');
             document.getElementById('course-btn-stand').classList.remove('active');
             document.querySelectorAll('.level-btn').forEach(btn => btn.classList.remove('active'));
+            const levelBtn3 = document.getElementById('level-btn-3');
+            levelBtn3.disabled = false;
+            levelBtn3.innerText = '上級';
             document.getElementById('level-section').style.display = 'none';
             const submitBtn = document.getElementById('submit-btn');
             submitBtn.disabled = true;
@@ -158,6 +182,7 @@
             }
 
             resetSelection();
+            updateYoutubeLinkMaintenance();
 
             document.getElementById('selection-area').style.display = 'none';
             document.getElementById('completed-1-msg').style.display = 'none';
@@ -205,6 +230,16 @@
             document.getElementById('course-btn-stand').classList.toggle('active', course === '立って運動');
             document.querySelectorAll('.level-btn').forEach(btn => btn.classList.remove('active'));
 
+            // ★ 立って運動コース選択時のみ、上級ボタンをメンテナンス中に切り替え
+            const levelBtn3 = document.getElementById('level-btn-3');
+            if (course === '立って運動' && STAND_ADVANCED_MAINTENANCE) {
+                levelBtn3.disabled = true;
+                levelBtn3.innerText = '上級（メンテナンス中）';
+            } else {
+                levelBtn3.disabled = false;
+                levelBtn3.innerText = '上級';
+            }
+
             const badge = document.getElementById('selected-course-badge');
             badge.innerText = `選択中：${course}コース`;
             badge.className = 'selected-badge ' + (course === '通常' ? 'badge-normal' : 'badge-stand');
@@ -215,6 +250,10 @@
         }
 
         function selectLevel(level, btnId) {
+            if (currentCourse === '立って運動' && level === '上級' && STAND_ADVANCED_MAINTENANCE) {
+                alert("現在、立って運動コース（上級）はメンテナンス中です。");
+                return;
+            }
             currentLevel = level;
             document.querySelectorAll('.level-btn').forEach(btn => btn.classList.remove('active'));
             document.getElementById(btnId).classList.add('active');
@@ -242,6 +281,10 @@
             }
             if (!currentCourse || !currentLevel) {
                 alert("コースと難易度を選んでください。");
+                return;
+            }
+            if (currentCourse === '立って運動' && currentLevel === '上級' && STAND_ADVANCED_MAINTENANCE) {
+                alert("現在、立って運動コース（上級）はメンテナンス中です。");
                 return;
             }
 
@@ -291,6 +334,11 @@
                 alert("通信エラー: " + err.message);
                 updateSubmitButton();
             });
+        }
+
+        function openStandAdvancedYoutube() {
+            if (STAND_ADVANCED_MAINTENANCE) return;
+            openYoutube(STAND_ADVANCED_YOUTUBE_URL);
         }
 
         function openYoutube(url) {
