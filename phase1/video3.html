@@ -29,6 +29,8 @@
         /* 難易度選択ボタン */
         .video-btn { background-color: #f4f7fa; color: #2c3e50; border-color: #cfd8dc; }
         .video-btn.active { background-color: #2c3e50; color: #fff; border-color: #1a252f; }
+        /* ★ メンテナンス中ボタン用のスタイル */
+        .video-btn:disabled { background-color: #e0e0e0; color: #888; border-color: #ccc; cursor: not-allowed; font-weight: normal; }
 
         .selected-badge { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 14px; font-weight: bold; margin-bottom: 10px; }
         .badge-normal { background-color: #eaf4ff; color: #0056b3; border: 1px solid #99caff; }
@@ -93,6 +95,9 @@
         // ★ 本番用LIFF ID（Phase 1 既存リッチメニュー紐付けLIFF）
         const LIFF_ID = '2009895376-YdjBVL2k';
 
+        // ★ 立って運動コース（上級）メンテナンス中フラグ（復旧時は false に変更し、下の動画IDを差し替え）
+        const STAND_ADVANCED_MAINTENANCE = true;
+
         // コース別・難易度別のYouTube動画ID
         const VIDEO_MAP = {
             '通常': {
@@ -103,7 +108,7 @@
             '立って運動': {
                 '初級': 'Fc3DA9NLzbg',
                 '中級': 'lvQtDN3HZmY',
-                '上級': 'FTY5HbTbnFc'
+                '上級': 'FTY5HbTbnFc' // メンテナンス解除時に正しい動画IDへ変更
             }
         };
 
@@ -126,6 +131,9 @@
             document.getElementById('course-btn-normal').classList.remove('active');
             document.getElementById('course-btn-stand').classList.remove('active');
             document.querySelectorAll('.video-btn').forEach(btn => btn.classList.remove('active'));
+            const levelBtn3 = document.getElementById('level-btn-3');
+            levelBtn3.disabled = false;
+            levelBtn3.innerText = '上級（再生）';
             document.getElementById('level-section').style.display = 'none';
             document.getElementById('video-container').style.display = 'none';
             if (timeTracker) clearInterval(timeTracker);
@@ -206,6 +214,16 @@
                 player.stopVideo();
             }
 
+            // ★ 立って運動コース選択時のみ、上級ボタンをメンテナンス中に切り替え
+            const levelBtn3 = document.getElementById('level-btn-3');
+            if (course === '立って運動' && STAND_ADVANCED_MAINTENANCE) {
+                levelBtn3.disabled = true;
+                levelBtn3.innerText = '上級（メンテナンス中）';
+            } else {
+                levelBtn3.disabled = false;
+                levelBtn3.innerText = '上級（再生）';
+            }
+
             const badge = document.getElementById('selected-course-badge');
             badge.innerText = `選択中：${course}コース`;
             badge.className = 'selected-badge ' + (course === '通常' ? 'badge-normal' : 'badge-stand');
@@ -218,6 +236,10 @@
         function showVideo(level, btnId) {
             if (!currentCourse) {
                 alert("先にコースを選んでください。");
+                return;
+            }
+            if (currentCourse === '立って運動' && level === '上級' && STAND_ADVANCED_MAINTENANCE) {
+                alert("現在、立って運動コース（上級）はメンテナンス中です。");
                 return;
             }
 
